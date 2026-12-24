@@ -35,9 +35,9 @@ const hasHighFire = computed(() => props.fires.some((f) => f.intensity === 'extr
 
 // สถานีที่ ThaiWater API ยืนยันว่าล้นตลิ่ง (situation_level >= 5, real-time)
 const dangerStations = computed(() => props.stations.filter((s) => s.riskLevel === 'danger'))
-// สถานีที่ ThaiWater API ยืนยันว่าวิกฤต (situation_level >= 3)
+// สถานีที่ riskLevel เป็น critical (ข้อมูลจาก ThaiWater ไม่ใช้ค่านี้)
 const criticalStations = computed(() => props.stations.filter((s) => s.riskLevel === 'critical'))
-// สถานีเฝ้าระวัง (situation_level >= 2)
+// สถานีเฝ้าระวัง — น้ำมาก (situation_level = 4)
 const warningStations = computed(() => props.stations.filter((s) => s.riskLevel === 'warning'))
 // ไฟป่ารุนแรงมาก
 const extremeFires = computed(() => activeFires.value.filter((f) => f.intensity === 'extreme'))
@@ -56,7 +56,7 @@ const primaryAlertLocation = computed(() => {
 const bannerClass = computed(() => {
   // วิกฤต = ล้นตลิ่งจริง (situation_level >= 5) หรือ ไฟ extreme >= 5 จุด
   if (dangerStations.value.length > 0 || extremeFires.value.length >= 5) return 'danger'
-  // เฝ้าระวัง = situation_level >= 2 หรือ มีไฟ high/extreme
+  // เฝ้าระวัง = น้ำมาก (situation_level = 4) หรือ มีไฟ high/extreme
   if (criticalStations.value.length > 0 || warningStations.value.length > 0 || hasHighFire.value) return 'warning'
   if (activeFires.value.length > 0) return 'warning'
   return 'safe'
@@ -87,7 +87,7 @@ const alertTitle = computed(() => {
   if (extremeFires.value.length >= 5) {
     return '🔥 แจ้งเตือนวิกฤต — ไฟป่ารุนแรงมากหลายจุด!'
   }
-  // เฝ้าระวัง — situation_level >= 3 (วิกฤตจาก API แต่ยังไม่ล้นตลิ่ง)
+  // เฝ้าระวังสูง — riskLevel critical
   if (criticalStations.value.length) {
     return '⚠️ เฝ้าระวังสูง — ระดับน้ำใกล้วิกฤต (ข้อมูล Real-time)'
   }
@@ -101,7 +101,7 @@ const alertTitle = computed(() => {
   if (activeFires.value.length > 0) {
     return '🔥 ตรวจพบไฟไหม้ — กำลังติดตามสถานการณ์'
   }
-  // เฝ้าระวัง — situation_level >= 2
+  // เฝ้าระวัง — น้ำมาก (situation_level = 4)
   if (warningStations.value.length) {
     return '🟡 เฝ้าระวัง — ระดับน้ำสูงกว่าปกติ (ข้อมูล Real-time)'
   }
@@ -115,10 +115,10 @@ const alertText = computed(() => {
   // ข้อมูลน้ำ — จาก ThaiWater API real-time
   if (dangerStations.value.length) {
     const names = dangerStations.value.slice(0, 3).map((s) => s.name).join(', ')
-    parts.push(`สถานี ${names} ประดับน้ำสูงเกินตลิ่ง (situation_level=5 จาก ThaiWater API)`)
+    parts.push(`สถานี ${names} ระดับน้ำสูงเกินตลิ่ง (situation_level=5 จาก ThaiWater API)`)
   } else if (criticalStations.value.length) {
     const names = criticalStations.value.slice(0, 3).map((s) => s.name).join(', ')
-    parts.push(`สถานี ${names} ระดับน้ำวิกฤต (situation_level≥3 จาก ThaiWater API)`)
+    parts.push(`สถานี ${names} ระดับน้ำใกล้วิกฤต`)
   } else if (warningStations.value.length) {
     const names = warningStations.value.slice(0, 3).map((s) => s.name).join(', ')
     parts.push(`สถานี ${names} มีระดับน้ำสูงกว่าเกณฑ์เฝ้าระวัง`)

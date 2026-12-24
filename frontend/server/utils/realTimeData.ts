@@ -486,12 +486,12 @@ export async function fetchRealRainData() {
 
 const THAIWATER_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load'
 
-// ThaiWater situation_level mapping
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function mapSituationLevel(level: number): string {
-    // 1=ปกติ, 2=เฝ้าระวัง, 3=วิกฤต, 4=ปลอดภัย(others), 5=ล้นตลิ่ง
+// ThaiWater situation_level — ตามเกณฑ์ใน field "scale" ของ API (% ความจุลำน้ำ)
+// 1=น้ำน้อยวิกฤต (<=10%), 2=น้ำน้อย (>10%), 3=น้ำปกติ (>30%), 4=น้ำมาก (>70%), 5=น้ำล้นตลิ่ง (>100%)
+// หน้านี้เตือนน้ำท่วม จึงถือว่าระดับ 1-3 ปลอดภัย
+function mapSituationLevel(level: number): 'safe' | 'warning' | 'danger' {
     if (level >= 5) return 'danger'
-    if (level >= 3) return 'warning'
+    if (level === 4) return 'warning'
     return 'safe'
 }
 
@@ -532,18 +532,9 @@ export async function fetchRealWaterData() {
             else if (lat < 18.7) { type = 'downstream'; typeLabel = 'ปลายน้ำ' }
 
             // ใช้ situation_level จาก ThaiWater API โดยตรง (Real-time เท่านั้น)
-            // 1=ปกติ, 2=เฝ้าระวัง, 3=วิกฤต, 4=ปลอดภัย(others), 5=ล้นตลิ่ง
-            const situationLevel = s.situation_level || 0
-
+            const situationLevel = Number(s.situation_level) || 0
             const minBank = station.min_bank || 999
-
-            let riskLevel = 'safe'
-            if (situationLevel === 5) riskLevel = 'danger'       // ล้นตลิ่ง — วิกฤตจริง
-            else if (situationLevel === 3) riskLevel = 'critical' // วิกฤต — เฝ้าระวังสูง
-            else if (situationLevel === 2) riskLevel = 'warning'  // เฝ้าระวัง
-            // 1=ปกติ, 4=ปลอดภัย, 0=ไม่มีข้อมูล -> ให้เป็น safe
-            // ไม่ใช้ threshold ที่ประมาณเอง — ใช้เฉพาะข้อมูล real-time จาก API
-
+            const riskLevel = mapSituationLevel(situationLevel)
 
             const flowTimeToDownstream = type === 'upstream' ? 6 : type === 'midstream' ? 3 : 0
 
